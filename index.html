@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>alg的小屋</title>
+    <style>
+        body {
+            background: #fff5e6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Courier New', monospace;
+            margin: 0;
+            padding: 20px;
+        }
+        
+        .game-container {
+            background: #d9cdbc;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        
+        .room {
+            position: relative;
+            width: 560px;
+            margin: 0 auto;
+        }
+        
+        .room img {
+            width: 100%;
+            display: block;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+        
+        .clickable {
+            position: absolute;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            border-radius: 4px;
+        }
+        
+        .clickable:hover {
+            opacity: 0 !important;
+            background: gold !important;
+        }
+        
+        .story-area {
+            background: #ede5db;
+            color: #7a654b;
+            padding: 20px;
+            margin-top: 20px;
+            border-radius: 8px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            height: 150px;
+            border: none;
+            font-size: 14px;
+            line-height: 1.5;
+            width: 560px;
+        }
+        
+        .stats {
+            display: flex;
+            gap: 20px;
+            margin-top: 10px;
+            font-size: 12px;
+            color: #8b7e6e;
+            justify-content: space-between;
+        }
+        
+        button {
+            background: #333;
+            color: #0f0;
+            border: 1px solid #0f0;
+            padding: 5px 10px;
+            cursor: pointer;
+            font-family: monospace;
+            border-radius: 4px;
+        }
+        
+        button:hover {
+            background: #0f0;
+            color: #000;
+        }
+
+        /* 音乐按钮样式 - 圆形，莫兰迪色系 */
+        .music-button {
+            position: absolute;
+            bottom: 360px;      /* 距离底部20px */
+            right: -37px;       /* 距离右侧20px */
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;  /* 圆形 */
+            border: none;
+            background: #d9cdbc;  /* 和你图片框同色系的莫兰迪灰 */
+            color: #8b7e6e;       /* 柔和的灰褐色 */
+            font-size: 24px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            z-index: 100;         /* 确保在图片上方 */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .music-button:hover {
+            background: #c9bba8;  /* 鼠标悬停时稍微深一点 */
+            transform: scale(1.05);  /* 微微放大 */
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .music-button.playing {
+            background: #d9cdbc;  /* 播放时的颜色 */
+            color: #fff5e6;       /* 浅色图标 */
+            box-shadow: 0 0 8px rgba(185, 170, 150, 0.5);
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div class="room">
+        <img src="background.png" alt="alg的小屋">
+        
+        <!-- 所有可点击区域 -->
+        <div class="clickable" id="window" style="top:33px; left:165px; width:210px; height:180px; background:red; opacity:0;"></div>
+        <div class="clickable" id="shelf" style="top:88px; left:42px; width:90px; height:108px; background:pink; opacity:0;"></div>
+        <div class="clickable" id="drawer" style="top:196px; left:42px; width:90px; height:40px; background:purple; opacity:0;"></div>
+        <div class="clickable" id="bed" style="top:224px; left:265px; width:60px; height:40px; background:yellow; opacity:0;"></div>
+        <div class="clickable" id="ayle" style="top:254px; left:442px; width:37px; height:40px; background:grey; opacity:0;"></div>
+        <div class="clickable" id="sofa" style="top:265px; left:32px; width:67px; height:73px; background:green; opacity:0;"></div>
+        <div class="clickable" id="carpet" style="top:246px; left:99px; width:95px; height:144px; background:blue; opacity:0;"></div>
+        <div class="clickable" id="cave" style="top:185px; left:444px; width:37px; height:58px; background:skyblue; opacity:0;"></div>
+        <div class="clickable" id="bridge" style="top:105px; left:444px; width:70px; height:33px; background:orange; opacity:0;"></div>
+        <div class="clickable" id="desk" style="top:297px; left:486px; width:44px; height:83px; background:cyan; opacity:0;"></div>
+        <div class="clickable" id="carpet_true" style="top:294px; left:403px; width:70px; height:93px; background:blue; opacity:0;"></div>
+        <div class="clickable" id="toy" style="top:297px; left:152px; width:30px; height:17px; background:pink; opacity:0;"></div>
+        <button id="musicBtn" class="music-button">🎵</button>
+    </div>
+    
+    <div class="story-area" id="story">
+        欢迎来到alg的小屋，随便看看吧。
+    </div>
+    <div class="stats">
+        <span>最后更新于：2026年6月7日</span>
+        <button id="musicBtn">🎵 播放音乐</button>
+    </div>
+</div>
+
+<script>
+    // ========== 你所有的文本库 ==========
+    const windowViews = [
+        "☀️ 窗外阳光很好，云慢慢飘过去。",
+        "🌧️ 外面正在下雨，玻璃上挂着雨珠。",
+        "🌙 已经很晚了，远处还有灯亮着。",
+        "❄️ 窗外正在下雪。",
+        "🌅 天边被夕阳染成了橙色。",
+        "📜 窗户上贴着纸条：希望今天过得开心。",
+        "🕊️ 一只鸟停在窗台上。又飞走了。",
+        "⭐ 今晚能看见很多星星。",
+        "🌠 流星划过去了。",
+        "🌈 雨停了，远处出现了一道彩虹。",
+        "🍃 风吹过树梢，叶子沙沙作响。",
+        "🌌 夜空很安静，好像能看见银河。",
+        "🌤️ 云层散开了一点，阳光漏下来。",
+        "🌫️ 有些起雾，看不清远处。",
+        "🌙 月亮很圆。",
+        "🦋 一只蝴蝶撞上玻璃，又晃晃悠悠飞远了。",
+        "☁️ 云朵长得很像一只正在睡觉的猫。",
+        "🌳 树枝轻轻晃动。",
+        "✨ 什么都没有发生。只是一个平静的下午。",
+        "🌌 窗外什么都没有。只是安安静静的夜空。"
+    ];
+    
+    const algStates = [
+        "alg正在窝里睡觉。",
+        "alg似乎刚刚完成了一篇巨作。",
+        "alg正在听雨声。",
+        "alg变成了“故障的机器人”！",
+        "alg在强撑。",
+        "alg炸毛了，原来在听恐怖小说。",
+        "alg怀里抱着一块 历石。",
+        "alg梦里有一只鲸鱼对他说话。",
+        "alg的窝井井有条。",
+        "alg的枕头看起来很软。",
+        "alg正在窗边看风景。",
+        "alg缩成一团窝着。",
+        "alg抱着热饮发呆。",
+        "alg正在认真研究什么。",
+        "alg今天心情似乎不错。",
+        "alg坐在地毯上看书。",
+        "alg正在梳毛。",
+        "alg和空气中的某种不存在的东西斗智斗勇。",
+        "alg看起来有点困。",
+        "alg似乎在想一个很复杂的问题。",
+        "alg正在整理书架。",
+        "alg面前摆着一堆零食。",
+        "alg抱着抱枕发呆。",
+        "alg不知道什么时候睡着了。",
+        "alg刚刚醒来。似乎做了一个很长的梦。",
+        "alg原本在发呆。发现有人靠近后，假装自己很忙。",
+        "alg把自己埋进毯子里。似乎不打算出来了。",
+        "alg在思考。但没人知道在想什么。",
+        "alg注意到窗外的云比昨天低了一点。",
+        "alg正在享受一个安静的下午。",
+        "alg缩成一团猫球。",
+        "alg和ayle一起看窗外的雨。",
+        "alg和ayle正在讨论一本书。",
+        "alg把尾巴搭在椅子边上，然后忘了收回去。",
+        "alg没有看ayle，但是知道他在这里。",
+        "窗外正在下雪，两个人都安静地看着。",
+        "桌上多出了两杯饮料。",
+        "两只猫挤在同一个窝里。"
+    ];
+    
+    const ayleStates = [
+        "ayle在梦里喊“我先挂易伤！”。",
+        "ayle使用了“主宰”，感觉充满力量。",
+        "ayle又熬夜了，醒来很忏悔。",
+        "ayle重振精神了。",
+        "ayle也喜欢雨天。",
+        "ayle炸毛了，原来是蚊子。",
+        "ayle正发愁喝点什么。",
+        "ayle正在晒太阳。",
+        "ayle正盯着窗外发呆。",
+        "ayle路过这里。",
+        "ayle短暂地消失了一会儿，又突然出现。",
+        "ayle把饼干掰成了两半，但最后两半都吃了。",
+        "ayle正在研究房间的摆设。",
+        "ayle似乎正在构思什么。",
+        "ayle正在给植物浇水。",
+        "ayle发现了一块好吃的饼干。",
+        "ayle好像刚刚做了一个奇怪的梦。",
+        "ayle正在看星星。",
+        "ayle正试图说服自己早点睡觉。",
+        "ayle正在寻找遗失的灵感。",
+        "ayle正在享受一个安静的下午。",
+        "ayle什么都没做。只是安静地待在这里。",
+        "ayle怀里抱着一朵 开心小花。",
+        "ayle和alg分享了一块小蛋糕。",
+        "ayle正在给alg讲故事。",
+        "ayle等alg慢慢说完。",
+        "ayle把灯调暗了一点。",
+        "ayle给alg递来一杯热饮。",
+        "桌上的热饮被移动过，但没人承认。",
+        "ayle走过去的时候，alg的尾巴轻轻动了一下。",
+        "似乎刚刚发生了一场开心的聊天。",
+        "窗外什么都没有发生，但他们还是一起看了很久。",
+        "两个猫什么都没做，只是在发呆。"
+    ];
+    
+    // ========== 游戏状态 ==========
+    let gameState = {
+        lastEvent: "",
+        clickCount: 0
+    };
+    
+    // ========== 辅助函数 ==========
+    function showMessage(text, isSpecial = false) {
+        const storyDiv = document.getElementById('story');
+        storyDiv.textContent = text;
+        
+        if (!isSpecial) {
+            gameState.clickCount++;
+        }
+    }
+    
+    // ========== 点击事件 ==========
+    function onWindowClick() {
+        if (Math.random() < 0.035) {
+            showMessage("📜 房间很安静。谢谢你来到这里。", true);
+        } else {
+            const randomView = windowViews[Math.floor(Math.random() * windowViews.length)];
+            showMessage(randomView);
+        }
+    }
+    
+    function onAlgClick() {
+        if (gameState.lastEvent === "went_to_alg") {
+            showMessage("alg身边多了一只猫。看起来很满足。");
+            gameState.lastEvent = "";
+        } else {
+            const r = Math.random();
+            if (r < 0.05) {
+                showMessage("奇怪。今天房间里只有一只猫。另一只不知道跑到哪里去了。");
+                gameState.lastEvent = "missing_cat";
+            } else {
+                const randomState = algStates[Math.floor(Math.random() * algStates.length)];
+                showMessage(randomState);
+            }
+        }
+    }
+    
+    function onAyleClick() {
+        if (gameState.lastEvent === "missing_cat") {
+            showMessage("原来在这里。");
+            gameState.lastEvent = "";
+        } else {
+            const r = Math.random();
+            if (r < 0.05) {
+                showMessage("房间里没有看到ayle。桌上放着一张纸条。“去找alg了。”");
+                gameState.lastEvent = "went_to_alg";
+            } else if (r < 0.1) {
+                const specialMessages = [
+                    "ayle已经在这里坐了很久。似乎在等谁。",
+                    "两只猫都不在。桌上留了一张纸条。“欢迎随时回来。”",
+                    "ayle假装自己没有在看alg。",
+                    "ayle正在找alg。"
+                ];
+                showMessage(specialMessages[Math.floor(Math.random() * specialMessages.length)]);
+            } else {
+                const randomState = ayleStates[Math.floor(Math.random() * ayleStates.length)];
+                showMessage(randomState);
+            }
+        }
+    }
+    
+    // ========== 绑定点击事件 ==========
+    document.getElementById('window').addEventListener('click', onWindowClick);
+    document.getElementById('shelf').addEventListener('click', () => showMessage("架子上放着一些男同小说。"));
+    document.getElementById('drawer').addEventListener('click', () => showMessage("抽屉里放着奶茶和零食，alg从不打翻它们。"));
+    document.getElementById('sofa').addEventListener('click', () => showMessage("每当你休息，香菇之民会回复你的血量。"));
+    document.getElementById('carpet').addEventListener('click', () => showMessage("恭喜你发现 “商人的地毯”！"));
+    document.getElementById('carpet_true').addEventListener('click', () => showMessage("这件是真地毯，左边是假的。"));
+    document.getElementById('cave').addEventListener('click', () => showMessage("恭喜你发现 “猫形洞穴之地”！"));
+    document.getElementById('toy').addEventListener('click', () => showMessage("恭喜你发现 “不休陀螺”！"));
+    document.getElementById('bridge').addEventListener('click', () => showMessage("我恨桥。"));
+    document.getElementById('desk').addEventListener('click', () => showMessage("桌上放着一本“拜友贴”，alg时不时来挠挠。"));
+    document.getElementById('bed').addEventListener('click', onAlgClick);
+    document.getElementById('ayle').addEventListener('click', onAyleClick);
+
+    // 控制台输出，确认运行成功
+    console.log("✅ alg的小屋已启动！");
+
+   // ========== 背景音乐 ==========
+// ========== 背景音乐 ==========
+let musicPlaying = false;
+let bgm = null;
+let musicStarted = false;
+
+function initMusic() {
+    bgm = new Audio('bgm.mp3');
+    bgm.loop = true;
+    bgm.volume = 0.3;
+}
+
+function toggleMusic() {
+    if (!bgm) return;
+    
+    if (musicPlaying) {
+        bgm.pause();
+        musicPlaying = false;
+        const btn = document.getElementById('musicBtn');
+        btn.textContent = '🎵';
+        btn.classList.remove('playing');
+    } else {
+        bgm.play();
+        musicPlaying = true;
+        const btn = document.getElementById('musicBtn');
+        btn.textContent = '🔊';
+        btn.classList.add('playing');
+    }
+}
+
+// 首次点击页面任意位置时自动开始播放
+document.body.addEventListener('click', function() {
+    if (!musicStarted && bgm) {
+        bgm.play();
+        musicPlaying = true;
+        musicStarted = true;
+        const btn = document.getElementById('musicBtn');
+        if (btn) {
+            btn.textContent = '🔊';
+            btn.classList.add('playing');
+        }
+    }
+}, { once: true });
+
+// 绑定按钮事件
+const musicBtn = document.getElementById('musicBtn');
+if (musicBtn) {
+    musicBtn.addEventListener('click', toggleMusic);
+}
+
+// 初始化
+initMusic();
+
+</script>
+</body>
+</html>
